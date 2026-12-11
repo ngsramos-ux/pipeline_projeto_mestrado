@@ -2,28 +2,53 @@
 
 Repositório da pesquisa de mestrado de Nelson G. S. Ramos no Mestrado Profissional em Controle da Administração Pública do Instituto Serzedello Corrêa (ISC/TCU), Linha 2 (Tecnologias para Inovação do Controle Governamental), sob orientação do Prof. Dr. Remis Balaniuk.
 
-A pesquisa usa os dados das próprias demonstrações contábeis para ordenar as universidades federais segundo o risco de distorção contábil, sem depender de casos de distorção previamente confirmados. O resultado é um critério de priorização para o planejamento de auditorias e não constitui juízo de irregularidade.
+A pesquisa usa os dados das próprias demonstrações contábeis para ordenar as universidades federais segundo a atipicidade do seu comportamento contábil em relação às pares, tomada como sinal de risco de distorção, sem depender de casos de distorção previamente confirmados. O resultado é um critério de priorização para o planejamento de auditorias, que complementa a materialidade, e não constitui juízo de irregularidade.
 
 ## Problema de pesquisa
 
-> Como o controle externo pode identificar, entre unidades jurisdicionadas de uma mesma categoria, aquelas com maior risco de distorção contábil, a partir dos dados das próprias demonstrações e sem casos de distorção previamente confirmados?
+> Como o controle externo pode identificar, entre as universidades federais, aquelas com maior risco de distorção contábil, a partir dos dados das próprias demonstrações e sem casos de distorção previamente confirmados?
 
-As universidades federais relacionadas na Portaria-TCU nº 58/2025 são o caso estudado.
+O universo são as 69 universidades federais relacionadas na Portaria-TCU nº 105/2026: 45 autarquias e 24 fundações.
+
+## Premissas e hipóteses
+
+As premissas são o ponto de partida, fundamentadas em normas e na literatura. As hipóteses são testadas com os dados.
+
+| | Enunciado | Base ou teste |
+| --- | --- | --- |
+| **P1. Comparabilidade** | As universidades federais têm a mesma finalidade e o mesmo plano de contas, o que permite compará-las | Base: PCASP e homogeneidade da categoria |
+| **P2. Desvio como sinal de risco** | Desvios relevantes em relação às pares, nos indicadores de risco, indicam maior risco, e não distorção comprovada | Base: NBC TA 315 e 520; Beneish (1999); Martins (2019) |
+| **H1. Padrão comum** | As universidades federais apresentam indicadores contábeis com um padrão comum de comportamento, a partir do qual os desvios podem ser identificados | Teste: modelos com todos os indicadores e só com os que têm padrão comum |
+| **H2. Detecção** | A ordenação por atipicidade aponta distorções injetadas com mais frequência do que a seleção por materialidade ou por regras simples | Teste: distorções de vários tipos e tamanhos inseridas em registros sem anomalia |
+
+A comparabilidade (P1) permite buscar um padrão (H1). Havendo padrão, os desvios são sinais de risco (P2), e a H2 verifica se a ordenação os encontra. Confirmadas as hipóteses, a ordenação por atipicidade torna-se um critério de priorização que complementa a materialidade.
 
 ## Situação atual
 
-O repositório está na **Versão 3**, em desenvolvimento no ramo `versao-3`. O ramo `main` e o [painel publicado](https://pipelineprojetomestrado-5fthcuwmapxgk5ymjo99wl.streamlit.app/) continuam na Versão 2 até a Versão 3 ficar pronta.
+O repositório está na **Versão 3**, em desenvolvimento no ramo `versao-3`. O ramo `main` e o [painel publicado](https://pipelineprojetomestrado-5fthcuwmapxgk5ymjo99wl.streamlit.app/) continuam na Versão 2 até a Versão 3 ficar pronta. A [apresentação de pré-qualificação](apresentacoes/2026-11-27_pre_qualificacao.pdf), feita em 27/11/2026, resume o estado atual do projeto.
 
 | Etapa | Pasta | Situação |
 | --- | --- | --- |
-| 0. Extração | `00_extracao` | Concluída: 2016 a 2025 extraídos e guardados em zips anuais |
-| 1. Conferência e consolidação | `01_conferencia_e_consolidacao` | Concluída em 13/11/2026: conferência sem falhas e base consolidada gerada |
-| 2. Indicadores | `02_indicadores` | Pronta para rodar: código, dicionário e notebook prontos; falta rodar o notebook e guardar os resultados |
+| 0. Extração | `00_extracao` | Concluída para as 45 autarquias, de 2016 a 2025, em zips anuais. Falta extrair as 24 fundações |
+| 1. Conferência e consolidação | `01_conferencia_e_consolidacao` | Concluída em 13/11/2026 para as 45 autarquias. Roda de novo depois da extração das fundações |
+| 2. Indicadores | `02_indicadores` | Código, dicionário e notebook prontos. Falta rodar o notebook com as 69 universidades e guardar os resultados |
 | 3. Protocolo de experimentos | `03_protocolo` | A fazer |
 | 4. Modelagem | `04a` a `04d` | A fazer |
 | 5. Avaliação | `05_avaliacao` | A fazer. O levantamento dos registros de controle pode começar em paralelo |
 | 6. Resultado final | `06_resultado_final` | A fazer |
 | 7. Painel | `07_painel` | A fazer. A Versão 2 continua publicada |
+
+Cronograma previsto:
+
+| Atividade | Período |
+| --- | --- |
+| Extração das fundações e protocolo | dez/2026 |
+| Levantamento dos registros de controle | dez/2026 a mar/2027 |
+| Modelagem e avaliação interna | jan/2027 |
+| Qualificação | fev/2027 |
+| Avaliação externa e escolha do desenho | mar a abr/2027 |
+| Redação da dissertação | mar a jun/2027 |
+| Defesa | Depois de jun/2027, em data a definir com o orientador |
 
 ## Visão geral do fluxo
 
@@ -73,6 +98,7 @@ pipeline_projeto_mestrado/
 ├── 06_resultado_final/
 ├── 07_painel/
 ├── 08_textos_para_dissertacao/        textos que serão incorporados à dissertação
+├── apresentacoes/                     apresentações da pesquisa (pré-qualificação, 27/11/2026)
 ├── src/                               funções usadas por várias etapas
 └── versoes_anteriores/
     ├── Versao_1/
@@ -90,6 +116,7 @@ pipeline_projeto_mestrado/
 | `06_resultado_final` | Desenho escolhido | Ranking final, explicações e testes de sensibilidade | Tabelas e gráficos finais |
 | `07_painel` | Resultado final | Painel interativo em Streamlit | Painel publicado |
 | `08_textos_para_dissertacao` | Decisões e resultados de cada etapa | Redação, ao longo do trabalho, de textos sobre o método e os resultados | Textos para a dissertação (por enquanto, `indicadores_contabeis.md`) |
+| `apresentacoes` | Estado do projeto em cada marco | Apresentações feitas ao programa | Arquivos em PDF (por enquanto, a pré-qualificação) |
 | `src` | Usada por todas as etapas | Funções de leitura, conferência, indicadores, modelos e avaliação | Código comum, escrito uma única vez |
 
 Cada pasta de etapa terá um notebook curto que chama as funções de `src` e guarda os resultados na própria pasta. Assim, quem abre a pasta vê o processo e o resultado daquela etapa, e o código comum fica num lugar só.
@@ -258,17 +285,18 @@ Em todos os desenhos são usados os 5 modelos de Kim e Sun (2026), com os parâm
 
 ### Etapa 5. Avaliação (`05_avaliacao`)
 
-Sem casos confirmados, a avaliação é indireta e igual para todos os desenhos.
+Sem casos confirmados, a avaliação é indireta, feita em duas frentes e igual para todos os desenhos. As regras de cada análise serão fixadas no protocolo, antes de rodar os modelos.
 
-| Frente | Análise |
-| --- | --- |
-| Interna | Anomalias artificiais injetadas em registros normais, para medir quantas sobem ao topo do ranking |
-| Interna | Estabilidade do resultado entre sementes |
-| Interna | Concordância entre os 5 modelos (índice de Jaccard) |
-| Interna | Validação temporal: treino até 2022 e aplicação de 2023 a 2025 |
-| Interna | Comparação dos sinalizados com os demais, indicador por indicador (teste de Mann-Whitney) |
-| Externa | Confronto com fiscalizações, acórdãos, relatórios, representações e denúncias do TCU e da CGU e, conforme o caso, de tribunais de contas e controladorias dos estados, comparando a taxa de confirmação do modelo com a do ranking por materialidade |
-| Externa | Revisão às cegas por auditores |
+| Frente | Análise | Como |
+| --- | --- | --- |
+| Interna | Distorções injetadas (teste da H2) | Distorções artificiais de vários tipos e tamanhos, como superavaliação de ativos, concentração de despesas em dezembro e não reconhecimento de provisões, inseridas em registros sem anomalia. Mede-se quantas sobem ao topo, em comparação com a seleção por materialidade e com a seleção por regras simples, que soma os indicadores em que cada universidade está entre os valores mais extremos |
+| Interna | Concordância entre os 5 modelos | Índice de Jaccard entre cada par de modelos, como em Kim e Sun (2026) |
+| Interna | Persistência temporal | Universidades sinalizadas em vários períodos, e não em um só, nos desenhos B a D, como em Kim e Sun (2026) |
+| Externa | Registros de controle de 2017 a 2025 | Fiscalizações, acórdãos, relatórios, representações e denúncias do TCU e da CGU e, conforme o caso, de tribunais de contas e controladorias dos estados. Cada registro anota órgão, tipo, exercício, se o achado é contábil e a conta envolvida. Uso qualitativo: a ausência de registro não significa ausência de distorção |
+| Externa | Restrições de conformidade contábil do SIAFI | Evidência complementar, com a ressalva de que as restrições são declaradas pela própria contabilidade. O acesso aos dados ainda será confirmado |
+| Externa | Eventos conhecidos | Se os alertas acompanham fatos do período, como a pandemia de covid-19 (só na versão sem padronização) e os desmembramentos de universidades, como em Kim e Sun (2026) |
+
+Um resultado negativo para a H2 também é informativo, pois mostra a partir de que tamanho, e para quais tipos, o método deixa de encontrar distorções. Ficam fora da avaliação nesta etapa a estabilidade entre sementes, a validação temporal, a comparação dos sinalizados pelo teste de Mann-Whitney e a revisão às cegas por auditores.
 
 Os registros de controle levantados ficarão em `externa/`, e a comparação entre os desenhos em `comparacao_desenhos/`.
 
@@ -315,7 +343,7 @@ Os comandos das etapas seguintes serão acrescentados à medida que forem feitas
 
 ## Decisões de método
 
-As decisões da pesquisa são registradas num diário de decisões, com data, justificativa e situação de cada uma. As principais regras descritas neste documento vêm desse diário.
+As decisões da pesquisa são registradas num diário de decisões, com data, justificativa e situação de cada uma. As principais regras descritas neste documento vêm desse diário. As premissas, as hipóteses, a avaliação e o cronograma seguem a apresentação de pré-qualificação, de 27/11/2026, que é a referência do estado atual do projeto.
 
 ## Versões anteriores
 
