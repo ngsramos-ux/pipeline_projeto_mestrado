@@ -1,5 +1,7 @@
 # Malha Fina Contábil - TCU (Inteligência Artificial)
 
+> **Versão 3 em desenvolvimento.** Esta página descreve a Versão 2, que continua no ramo `main` e no painel publicado. A Versão 3 está no ramo [`versao-3`](https://github.com/ngsramos-ux/pipeline_projeto_mestrado/tree/versao-3), com as 69 universidades federais da Portaria-TCU nº 105/2026, dados de 2016 a 2025, quatro desenhos de análise e cinco modelos com consenso. A [apresentação de pré-qualificação](https://github.com/ngsramos-ux/pipeline_projeto_mestrado/blob/versao-3/apresentacoes/2026-11-27_pre_qualificacao.pdf), de 27/11/2026, resume o estado atual do projeto.
+
 Repositório com o pipeline de dados, a modelagem (Isolation Forest e SHAP) e o painel interativo em Streamlit desenvolvidos para a dissertação de mestrado de Nelson G. S. Ramos no Mestrado Profissional em Controle da Administração Pública do Instituto Serzedello Corrêa (ISC/TCU).
 
 O modelo classifica as 45 universidades federais relacionadas como Unidades Prestadoras de Contas na Portaria-TCU nº 58/2025 segundo o risco de distorção contábil, a partir de indicadores calculados com a movimentação contábil mensal de 2023 a 2025, extraída do Tesouro Gerencial. O resultado é um critério de priorização para o planejamento de auditorias e não constitui juízo de irregularidade.
@@ -10,7 +12,8 @@ Painel publicado: https://pipelineprojetomestrado-5fthcuwmapxgk5ymjo99wl.streaml
 
 | Versão | Local | Situação |
 |---|---|---|
-| Versão 2 (Atual) | raiz do repositório | Em uso |
+| Versão 3 | ramo [`versao-3`](https://github.com/ngsramos-ux/pipeline_projeto_mestrado/tree/versao-3) | Em desenvolvimento |
+| Versão 2 | raiz do repositório | Em uso no painel publicado |
 | Versão 1 | pasta `Versao_1` | Guardada para registro e comparação (ver `Versao_1/LEIAME.md`) |
 
 Mudanças da Versão 2 em relação à Versão 1:
