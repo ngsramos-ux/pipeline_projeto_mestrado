@@ -29,8 +29,8 @@ O repositório está na **Versão 3**, em desenvolvimento no ramo `versao-3`. O 
 
 | Etapa | Pasta | Situação |
 | --- | --- | --- |
-| 0. Extração | `00_extracao` | Concluída para as 45 autarquias, de 2016 a 2025, em zips anuais. Falta extrair as 24 fundações |
-| 1. Conferência e consolidação | `01_conferencia_e_consolidacao` | Concluída em 13/11/2026 para as 45 autarquias. Roda de novo depois da extração das fundações |
+| 0. Extração | `00_extracao` | Concluída: 2016 a 2025 das 69 universidades, em zips anuais (45 autarquias, extraídas em novembro, e 24 fundações, extraídas em 11/12/2026) |
+| 1. Conferência e consolidação | `01_conferencia_e_consolidacao` | Concluída em 11/12/2026 com as 69 universidades: conferência sem falhas e base consolidada gerada |
 | 2. Indicadores | `02_indicadores` | Código, dicionário e notebook prontos. Falta rodar o notebook com as 69 universidades e guardar os resultados |
 | 3. Protocolo de experimentos | `03_protocolo` | A fazer |
 | 4. Modelagem | `04a` a `04d` | A fazer |
@@ -79,7 +79,8 @@ pipeline_projeto_mestrado/
 ├── requirements.txt
 ├── 00_extracao/
 │   ├── sql/                           consulta de extração e diagnósticos (no 4, também resultados e análise)
-│   └── dados_brutos/                  exportacao_2016.zip ... exportacao_2025.zip
+│   ├── dados_brutos/                  45 autarquias: exportacao_2016.zip ... exportacao_2025.zip
+│   └── dados_brutos_fundacoes/        24 fundações: exportacao_universidades_fundacoes_2016.zip ... _2025.zip
 ├── 01_conferencia_e_consolidacao/
 │   ├── relatorio_qualidade.xlsx
 │   └── base_consolidada/              movimentos, saldos mensais e nomes
@@ -107,7 +108,7 @@ pipeline_projeto_mestrado/
 
 | Pasta | Entrada | Processo | Saída |
 | --- | --- | --- | --- |
-| `00_extracao` | Banco do Tesouro Gerencial | Consulta SQL executada no SQuirrel, um ano por vez | Um zip por ano, de 2016 a 2025 |
+| `00_extracao` | Banco do Tesouro Gerencial | Consultas SQL executadas no SQuirrel, um ano por vez | Um zip por ano e por extração (autarquias e fundações), de 2016 a 2025 |
 | `01_conferencia_e_consolidacao` | Zips de `00_extracao` | Conferências contábeis e consolidação | Relatório de qualidade e base consolidada em parquet |
 | `02_indicadores` | Base consolidada | Cálculo dos indicadores para cada período de cada desenho e das verificações simples | Tabelas dos desenhos, verificações, dicionário e resumo dos indicadores |
 | `03_protocolo` | Decisões de método | Definição das regras e das configurações antes de rodar | Protocolo e arquivo de configurações |
@@ -125,7 +126,7 @@ Cada pasta de etapa terá um notebook curto que chama as funções de `src` e gu
 
 A análise principal cobre **44 universidades**, de **2017 a 2025**, com **2016** como ano base. Cada desenho também roda numa versão só com as **39 universidades** que têm dados em todos os anos.
 
-Pela decisão D51, de 19/11/2026, o universo passará a ter as **69 universidades** da Portaria-TCU nº 105/2026 (68 na análise principal e 63 na versão balanceada), com a inclusão das 24 universidades fundações. Até a nova extração, as regras e contagens abaixo descrevem a base atual.
+Pela decisão D51, de 19/11/2026, o universo passa a ter as **69 universidades** da Portaria-TCU nº 105/2026 (68 na análise principal e 63 na versão balanceada), com a inclusão das 24 universidades fundações. As 24 já foram extraídas e estão na base consolidada da etapa 1. As regras e contagens abaixo ainda descrevem os desenhos com as autarquias e serão atualizadas quando a etapa 2 for refeita, depois da definição dos anos de transição da UFPI, da UFMT e da UFT.
 
 | Grupo | Universidades | Anos na análise |
 | --- | --- | --- |
@@ -145,11 +146,11 @@ Motivos das regras:
 
 Os dados são o movimento líquido mensal por conta contábil, extraído do banco do Tesouro Gerencial com o programa SQuirrel.
 
-- **Consulta:** `sql/extracao_mestrado_v2.sql`, executada uma vez para cada ano, de 2016 a 2025.
-- **Filtros:** as 45 universidades e as classes 1, 2, 3, 4, 6 e 8 do PCASP.
+- **Consultas:** `sql/extracao_mestrado_v2.sql`, para as 45 universidades autarquias, e `sql/extracao_fundacoes.sql`, para as 24 universidades fundações (D51). As duas são iguais, salvo a lista de órgãos, e foram executadas uma vez para cada ano, de 2016 a 2025.
+- **Filtros:** a lista de universidades de cada consulta e as classes 1, 2, 3, 4, 6 e 8 do PCASP. O filtro é pelo órgão, e não pela UG, de modo que todas as UGs de cada universidade entram.
 - **Nível de detalhe:** ano, mês, universidade, UG executora, conta contábil, grupo e elemento de despesa.
 - **Meses:** todos. O mês 0 é a abertura do exercício (saldo inicial), os meses 1 a 12 são o ano civil, o mês 13 é o encerramento e o mês 14 é um mês adicional do SIAFI.
-- **Arquivos:** `dados_brutos/exportacao_AAAA.zip`, cada um com o CSV do ano. Os CSVs descompactados não vão para o GitHub.
+- **Arquivos:** `dados_brutos/exportacao_AAAA.zip` (autarquias) e `dados_brutos_fundacoes/exportacao_universidades_fundacoes_AAAA.zip` (fundações), cada um com o CSV do ano. Os arquivos das fundações usam ponto e vírgula como separador e vírgula decimal; o código lê os dois formatos. Os CSVs descompactados não vão para o GitHub.
 
 O saldo das contas não é extraído. Ele é calculado na etapa 1 como a soma acumulada do movimento a partir do mês 0, da mesma forma que o Tesouro Gerencial calcula a métrica de saldo.
 
@@ -168,7 +169,7 @@ Diagnósticos feitos antes da extração (consultas em `sql/`):
 
 Notebook da etapa: `01_conferencia_e_consolidacao.ipynb`, que roda as duas partes abaixo e mostra o que não passou em cada conferência.
 
-**Conferência** (`python -m src.qualidade`). Lê todos os anos de `00_extracao/dados_brutos` e grava `relatorio_qualidade.xlsx`, com o status OK, ATENÇÃO ou FALHA para cada conferência:
+**Conferência** (`python -m src.qualidade`). Lê todos os anos das duas pastas de dados brutos, juntando os arquivos de cada ano, e grava `relatorio_qualidade.xlsx`, com o status OK, ATENÇÃO ou FALHA para cada conferência:
 
 | Nível | Conferência |
 | --- | --- |
@@ -176,6 +177,7 @@ Notebook da etapa: `01_conferencia_e_consolidacao.ipynb`, que roda as duas parte
 | Universidade e ano | Abertura equilibrada (Ativo = Passivo + PL no mês 0), fechamento equilibrado depois do mês 13 e VPA e VPD zeradas no encerramento |
 | Entre anos | Saldo de fechamento de um ano igual ao de abertura do seguinte, por classe, por grupo de contas e por conta |
 | Diagnósticos | Totais da UFF iguais aos diagnósticos SQL, que foram feitos por outro caminho |
+| Diagnóstico 4 | Somas por classe de contas (abertura, fechamento, VPD, VPA e encerramento) e número de contas de cada uma das 69 universidades, em cada ano, iguais às do diagnóstico 4, feito por outra consulta |
 | Universidades novas | Primeiro mês com movimento e número de meses com movimento em cada ano |
 
 **Consolidação** (`python -m src.consolidacao`). Só roda se o relatório não tiver FALHA. Grava em `base_consolidada/`:
@@ -187,10 +189,10 @@ Notebook da etapa: `01_conferencia_e_consolidacao.ipynb`, que roda as duas parte
 | `dimensoes.xlsx` | Nomes das universidades, das UGs e das contas |
 | `LEIAME.md` | Descrição das colunas |
 
-Resultado (13/11/2026): nenhuma FALHA. A base tem 4,38 milhões de linhas de movimentos e 1,66 milhão de linhas de saldos, de 2016 a 2025, e Ativo = Passivo + PL fecha ao centavo nas 426 universidades-ano. As três ATENÇÕES são esperadas:
+Resultado (11/12/2026, 69 universidades): nenhuma FALHA. A base tem 6,07 milhões de linhas de movimentos e 2,60 milhões de linhas de saldos, de 2016 a 2025, e Ativo = Passivo + PL fecha ao centavo nas 666 universidades-ano. As somas por classe de contas e o número de contas são iguais aos do diagnóstico 4 em todas as 666. As três ATENÇÕES são esperadas:
 
 - As 6 universidades novas não têm mês 0 em 2020, seu primeiro exercício.
-- Na abertura de 2021, 10 universidades tiveram saldos reclassificados do grupo 2.1.8 (demais obrigações de curto prazo) para o grupo 2.1.5, no total de R$ 7,0 milhões, sem alterar o total do passivo. Um indicador que use esses grupos separadamente precisa tratar essa quebra.
+- Na abertura de 2021, 14 universidades (10 autarquias e 4 fundações: FURG, UFAC, UFMT e UFPel) tiveram saldos reclassificados do grupo 2.1.8 (demais obrigações de curto prazo) para o grupo 2.1.5, no total de R$ 12,9 milhões, sem alterar o total do passivo. Um indicador que use esses grupos separadamente precisa tratar essa quebra.
 - Na abertura de cada exercício, há trocas de saldo entre contas de uma mesma classe, como a passagem do resultado do exercício para resultados de exercícios anteriores (grupo 2.3.7). A soma das diferenças por universidade, ano e classe é zero.
 
 A base é completa: as regras de inclusão do universo são aplicadas só na montagem de cada desenho. Indicadores de fluxo usam os meses 1 a 12, e saldos usam os meses 0 a 13.
@@ -312,7 +314,7 @@ Painel em Streamlit com o resultado final. Quando a Versão 3 for incorporada ao
 
 | Módulo | Função | Situação |
 | --- | --- | --- |
-| `leitura.py` | Leitura dos arquivos anuais, em CSV ou zip | Pronto |
+| `leitura.py` | Leitura dos arquivos anuais, em CSV ou zip, das duas pastas de dados brutos | Pronto |
 | `qualidade.py` | Conferências da etapa 1 | Pronto |
 | `consolidacao.py` | Base consolidada da etapa 1 | Pronto |
 | `indicadores.py` | Cálculo dos 23 indicadores para qualquer período (`calcular_indicadores`) e por ano, com a variação, para o desenho D (`calcular_indicadores_anuais`) | Pronto |
@@ -335,7 +337,7 @@ Cada etapa tem um notebook na própria pasta, que chama as funções de `src` e 
 As mesmas etapas também podem ser rodadas pelo terminal, a partir da pasta raiz do repositório:
 
 ```
-python -m src.qualidade        # etapa 1: conferência dos arquivos de 00_extracao/dados_brutos
+python -m src.qualidade        # etapa 1: conferência dos arquivos das duas pastas de dados brutos
 python -m src.consolidacao     # etapa 1: base consolidada (só roda se a conferência não tiver FALHA)
 ```
 

@@ -1,9 +1,12 @@
 """
-Conferência de qualidade dos arquivos brutos (2016 a 2025).
+Conferência de qualidade dos arquivos brutos (2016 a 2025, 69 universidades).
 
 Uso, a partir da pasta raiz do repositório:
     python -m src.qualidade
-    python -m src.qualidade --brutos 00_extracao/dados_brutos --saida 01_conferencia_e_consolidacao
+    python -m src.qualidade --brutos 00_extracao/dados_brutos 00_extracao/dados_brutos_fundacoes --saida 01_conferencia_e_consolidacao
+
+Cada ano é conferido com os arquivos daquele ano nas duas pastas de dados brutos (45 autarquias
+e 24 fundações), juntos.
 
 Gera 01_conferencia_e_consolidacao/relatorio_qualidade.xlsx, com uma aba de resumo e uma aba por
 conferência, e imprime o resumo na tela. Nenhum arquivo bruto é alterado.
@@ -21,7 +24,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from src.leitura import COLUNAS_DADOS, ler_ano, ler_cabecalho, listar_arquivos
+from src.leitura import (COLUNAS_DADOS, PASTAS_BRUTOS, ler_ano_arquivos, ler_cabecalho,
+                         listar_arquivos_por_ano)
 
 TOLERANCIA = 0.05  # diferença máxima aceita, em reais, nas igualdades contábeis
 
@@ -32,6 +36,16 @@ UNIVERSIDADES_ANTIGAS = [
 ]
 UNIVERSIDADES_NOVAS = [26452, 26453, 26454, 26455, 26456, 26457]  # dados a partir de 2020
 ANO_INICIO_NOVAS = 2020
+# Universidades constituídas como fundação, incluídas pela D51 (diagnóstico 4): dados em todos os anos
+UNIVERSIDADES_FUNDACOES = [
+    26230, 26250, 26251, 26266, 26268, 26270, 26271, 26272, 26273, 26274, 26275, 26276, 26277,
+    26278, 26279, 26280, 26281, 26282, 26283, 26284, 26285, 26286, 26350, 26352,
+]
+# Diagnóstico 4B: somas por classe de contas das 69 universidades, feitas por outra consulta,
+# sem a tabela de câmbio (00_extracao/sql/diagnostico_4_universidades_fundacoes.sql)
+DIAGNOSTICO_4B = Path("00_extracao/sql/diagnostico_4b.csv")
+MEDIDAS_4B = ["ATIVO_ABERTURA", "PASSIVO_PL_ABERTURA", "ATIVO_FINAL", "PASSIVO_PL_FINAL",
+              "VPD", "VPA", "ENCERRAMENTO_PL"]
 CLASSES_ESPERADAS = {"1", "2", "3", "4", "6", "8"}
 MESES_VALIDOS = set(range(0, 15))
 
@@ -63,19 +77,21 @@ def _status(problemas: int, atencao: int = 0) -> str:
 # ---------------------------------------------------------------------------------------------
 # Conferências de cada arquivo
 # ---------------------------------------------------------------------------------------------
-def conferir_arquivo(ano: int, caminho: Path, df: pd.DataFrame, cabecalho_ref: list[str]) -> dict:
-    cabecalho = ler_cabecalho(caminho)
-    faltando = [c for c in COLUNAS_DADOS if c not in cabecalho]
-    esperadas = set(UNIVERSIDADES_ANTIGAS) | (set(UNIVERSIDADES_NOVAS) if ano >= ANO_INICIO_NOVAS else set())
+def conferir_arquivo(ano: int, caminhos: list[Path], df: pd.DataFrame, cabecalho_ref: list[str]) -> dict:
+    """Confere os arquivos de um ano (um por pasta de dados brutos), lidos juntos em df."""
+    cabecalhos = [ler_cabecalho(c) for c in caminhos]
+    faltando = sorted({c for cab in cabecalhos for c in COLUNAS_DADOS if c not in cab})
+    esperadas = (set(UNIVERSIDADES_ANTIGAS) | set(UNIVERSIDADES_FUNDACOES)
+                 | (set(UNIVERSIDADES_NOVAS) if ano >= ANO_INICIO_NOVAS else set()))
     presentes = set(df["cod_orgao"].dropna().astype(int))
     meses = set(df["mes"].dropna().astype(int))
     chave = ["ano", "mes", "cod_orgao", "cod_ug", "cod_conta", "cod_gnd", "cod_elemento"]
     return {
         "ano": ano,
-        "arquivo": caminho.name,
+        "arquivo": ", ".join(c.name for c in caminhos),
         "linhas": len(df),
         "colunas_necessarias_faltando": ", ".join(faltando),
-        "cabecalho_igual_ao_primeiro_ano": cabecalho == cabecalho_ref,
+        "cabecalho_igual_ao_primeiro_ano": all(cab == cabecalho_ref for cab in cabecalhos),
         "anos_no_arquivo": ", ".join(str(int(a)) for a in sorted(df["ano"].dropna().unique())),
         "meses_presentes": ", ".join(str(m) for m in sorted(meses)),
         "meses_fora_de_0_a_14": ", ".join(str(m) for m in sorted(meses - MESES_VALIDOS)),
@@ -218,23 +234,66 @@ def conferir_diagnosticos(ano: int, df: pd.DataFrame) -> list[dict]:
     return linhas
 
 
+def conferir_diagnostico_4(ano: int, df: pd.DataFrame, referencia: pd.DataFrame) -> pd.DataFrame:
+    """
+    Compara, para cada universidade, as somas por classe de contas da extração com as do
+    diagnóstico 4B, feito por outra consulta. Uma diferença indica lançamentos perdidos ou
+    duplicados na extração (por exemplo, pelas junções com as tabelas de moeda e câmbio).
+    """
+    ref = referencia[referencia["ID_ANO_LANC"] == ano].set_index("ID_ORGAO_UG")
+    if ref.empty:
+        return pd.DataFrame()
+    classe, mes = df["cod_conta"].str[0], df["mes"]
+
+    def soma(filtro: pd.Series) -> pd.Series:
+        return df.loc[filtro].groupby("cod_orgao")["mov"].sum()
+
+    extracao = pd.DataFrame({
+        "ATIVO_ABERTURA": soma((classe == "1") & (mes == 0)),
+        "PASSIVO_PL_ABERTURA": soma((classe == "2") & (mes == 0)),
+        "ATIVO_FINAL": soma((classe == "1") & (mes <= 13)),
+        "PASSIVO_PL_FINAL": soma((classe == "2") & (mes <= 13)),
+        "VPD": soma((classe == "3") & mes.between(1, 12)),
+        "VPA": soma((classe == "4") & mes.between(1, 12)),
+        "ENCERRAMENTO_PL": soma((classe == "2") & (mes == 13)),
+        "QTD_CONTAS": df.groupby("cod_orgao")["cod_conta"].nunique(),
+    })
+    # O diagnóstico também traz o órgão 26257 (antigo CEFET-MG), que não faz parte do universo
+    universo = set(UNIVERSIDADES_ANTIGAS) | set(UNIVERSIDADES_FUNDACOES) | set(UNIVERSIDADES_NOVAS)
+    orgaos = sorted(set(extracao.index.astype(int)) | (set(ref.index.astype(int)) & universo))
+    extracao = extracao.reindex(orgaos).fillna(0.0)
+    ref = ref.reindex(orgaos).fillna(0.0)
+    linhas = []
+    for medida in MEDIDAS_4B + ["QTD_CONTAS"]:
+        for orgao in orgaos:
+            valor, valor_ref = float(extracao.at[orgao, medida]), float(ref.at[orgao, medida])
+            linhas.append({"ano": ano, "cod_orgao": orgao, "medida": medida,
+                           "extracao": round(valor, 2), "diagnostico": round(valor_ref, 2),
+                           "diferenca": round(valor - valor_ref, 2)})
+    return pd.DataFrame(linhas)
+
+
 # ---------------------------------------------------------------------------------------------
 # Execução
 # ---------------------------------------------------------------------------------------------
-def conferir(pasta_brutos: str | Path, pasta_saida: str | Path) -> pd.DataFrame:
-    arquivos = listar_arquivos(pasta_brutos)
-    print(f"Arquivos encontrados: {', '.join(p.name for p in arquivos.values())}\n")
-    cabecalho_ref = ler_cabecalho(next(iter(arquivos.values())))
+def conferir(pastas_brutos: str | Path | list[str | Path], pasta_saida: str | Path) -> pd.DataFrame:
+    arquivos = listar_arquivos_por_ano(pastas_brutos)
+    nomes = [p.name for caminhos in arquivos.values() for p in caminhos]
+    print(f"Arquivos encontrados ({len(nomes)}): {', '.join(nomes)}\n")
+    cabecalho_ref = ler_cabecalho(next(iter(arquivos.values()))[0])
+    referencia_4b = pd.read_csv(DIAGNOSTICO_4B) if DIAGNOSTICO_4B.exists() else pd.DataFrame()
 
-    tab_arquivos, tab_univ, tab_diag, saldos, volume = [], [], [], {}, []
-    for ano, caminho in arquivos.items():
-        print(f"Lendo {caminho.name} ...", end=" ", flush=True)
-        df = ler_ano(caminho)
-        linha = conferir_arquivo(ano, caminho, df, cabecalho_ref)
+    tab_arquivos, tab_univ, tab_diag, tab_diag4, saldos, volume = [], [], [], [], {}, []
+    for ano, caminhos in arquivos.items():
+        print(f"Lendo {' + '.join(c.name for c in caminhos)} ...", end=" ", flush=True)
+        df = ler_ano_arquivos(caminhos)
+        linha = conferir_arquivo(ano, caminhos, df, cabecalho_ref)
         linha["status"] = _status_arquivo(linha)
         tab_arquivos.append(linha)
         tab_univ.append(conferir_universidades(ano, df))
         tab_diag.extend(conferir_diagnosticos(ano, df))
+        if len(referencia_4b):
+            tab_diag4.append(conferir_diagnostico_4(ano, df, referencia_4b))
         saldos[ano] = saldos_patrimoniais(df)
         volume.append(df.groupby("cod_orgao").size().rename(ano))
         print(f"{len(df):,} linhas".replace(",", ".") + f" | status do arquivo: {linha['status']}")
@@ -243,6 +302,7 @@ def conferir(pasta_brutos: str | Path, pasta_saida: str | Path) -> pd.DataFrame:
     arquivos_df = pd.DataFrame(tab_arquivos)
     univ_df = pd.concat(tab_univ, ignore_index=True)
     diag_df = pd.DataFrame(tab_diag)
+    diag4_df = pd.concat(tab_diag4, ignore_index=True) if tab_diag4 else pd.DataFrame()
     grupos_df, contas_df = conferir_continuidade(saldos)
     volume_df = pd.concat(volume, axis=1).fillna(0).astype(int)
     volume_df.index.name = "cod_orgao"
@@ -261,6 +321,14 @@ def conferir(pasta_brutos: str | Path, pasta_saida: str | Path) -> pd.DataFrame:
     n_classe_dif = int((classe_cont["diferenca"].abs() > TOLERANCIA).sum()) if len(classe_cont) else 0
     n_grupo_dif = int((grupo_cont["diferenca"].abs() > TOLERANCIA).sum()) if len(grupo_cont) else 0
     n_diag_dif = int((diag_df["diferenca"].abs() > TOLERANCIA).sum()) if len(diag_df) else 0
+    if len(diag4_df):
+        valores4 = diag4_df[diag4_df["medida"] != "QTD_CONTAS"]
+        contas4 = diag4_df[diag4_df["medida"] == "QTD_CONTAS"]
+        n_diag4_dif = int((valores4["diferenca"].abs() > TOLERANCIA).sum())
+        n_diag4_contas = int((contas4["diferenca"] != 0).sum())
+        n_diag4_univ_ano = len(contas4)
+    else:
+        n_diag4_dif = n_diag4_contas = n_diag4_univ_ano = 0
     resumo = pd.DataFrame([
         {"conferencia": "Sequência de anos", "status": _status(len(anos_faltando)),
          "verificados": f"{anos[0]} a {anos[-1]} ({len(anos)} arquivos)",
@@ -287,6 +355,11 @@ def conferir(pasta_brutos: str | Path, pasta_saida: str | Path) -> pd.DataFrame:
          "status": _status(n_diag_dif) if len(diag_df) else "ATENÇÃO",
          "verificados": len(diag_df), "com_problema": n_diag_dif,
          "observacao": "Valores calculados sem a tabela de câmbio" if len(diag_df) else "Nenhum ano de referência encontrado"},
+        {"conferencia": "Confronto com o diagnóstico 4 (somas por classe e número de contas das 69 universidades)",
+         "status": _status(n_diag4_dif, n_diag4_contas) if len(diag4_df) else "ATENÇÃO",
+         "verificados": n_diag4_univ_ano, "com_problema": n_diag4_dif + n_diag4_contas,
+         "observacao": ("Universidades-ano comparadas, em 7 somas e no número de contas. Ver aba Diagnostico_4"
+                        if len(diag4_df) else f"Arquivo {DIAGNOSTICO_4B} não encontrado")},
     ])
 
     pasta_saida = Path(pasta_saida)
@@ -299,6 +372,7 @@ def conferir(pasta_brutos: str | Path, pasta_saida: str | Path) -> pd.DataFrame:
         grupos_df.to_excel(w, sheet_name="Continuidade_grupos", index=False)
         contas_df.head(50000).to_excel(w, sheet_name="Continuidade_contas", index=False)
         diag_df.to_excel(w, sheet_name="Diagnosticos", index=False)
+        diag4_df.to_excel(w, sheet_name="Diagnostico_4", index=False)
         novas.to_excel(w, sheet_name="Novas_universidades", index=False)
         volume_df.to_excel(w, sheet_name="Linhas_por_universidade", index=False)
 
@@ -314,7 +388,8 @@ def conferir(pasta_brutos: str | Path, pasta_saida: str | Path) -> pd.DataFrame:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Conferência de qualidade dos arquivos brutos.")
-    parser.add_argument("--brutos", default="00_extracao/dados_brutos", help="Pasta com os arquivos anuais (.csv ou .zip)")
+    parser.add_argument("--brutos", nargs="+", default=PASTAS_BRUTOS,
+                        help="Pastas com os arquivos anuais (.csv ou .zip)")
     parser.add_argument("--saida", default="01_conferencia_e_consolidacao", help="Pasta onde o relatório será gravado")
     args = parser.parse_args()
     conferir(args.brutos, args.saida)

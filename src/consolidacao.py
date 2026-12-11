@@ -1,9 +1,11 @@
 """
-Consolidação dos arquivos brutos (2016 a 2025) numa base única.
+Consolidação dos arquivos brutos (2016 a 2025, 69 universidades) numa base única.
 
 Uso, a partir da pasta raiz do repositório, depois de rodar a conferência (src.qualidade):
     python -m src.consolidacao
-    python -m src.consolidacao --brutos 00_extracao/dados_brutos --saida 01_conferencia_e_consolidacao/base_consolidada
+    python -m src.consolidacao --brutos 00_extracao/dados_brutos 00_extracao/dados_brutos_fundacoes --saida 01_conferencia_e_consolidacao/base_consolidada
+
+Cada ano junta os arquivos das duas pastas de dados brutos (45 autarquias e 24 fundações).
 
 A consolidação só roda se o relatório de qualidade existir e não tiver nenhuma FALHA.
 Para rodar mesmo assim (não recomendado), use --forcar.
@@ -25,7 +27,7 @@ from pathlib import Path
 import pandas as pd
 from pandas.api.types import union_categoricals
 
-from src.leitura import ler_ano, listar_arquivos
+from src.leitura import PASTAS_BRUTOS, ler_ano_arquivos, listar_arquivos_por_ano
 
 ZERO = 0.005  # valores menores que meio centavo são tratados como zero
 
@@ -36,8 +38,13 @@ MESES = list(range(0, 15))
 
 LEIAME = """# Base consolidada (2016 a 2025)
 
-Gerada por `python -m src.consolidacao` a partir dos arquivos de `00_extracao/dados_brutos`,
-extraídos do Tesouro Gerencial com `00_extracao/sql/extracao_mestrado_v2.sql`. Valores em reais.
+Gerada por `python -m src.consolidacao` a partir dos arquivos extraídos do Tesouro Gerencial,
+com as 69 universidades federais da Portaria-TCU nº 105/2026 (D51). Valores em reais.
+
+| Pasta | Universidades | Consulta |
+| --- | --- | --- |
+| `00_extracao/dados_brutos` | 45 autarquias | `00_extracao/sql/extracao_mestrado_v2.sql` |
+| `00_extracao/dados_brutos_fundacoes` | 24 fundações | `00_extracao/sql/extracao_fundacoes.sql` |
 
 ## movimentos.parquet
 
@@ -132,15 +139,16 @@ def _saldos_do_ano(df: pd.DataFrame) -> pd.DataFrame:
     return longo
 
 
-def consolidar(pasta_brutos: str | Path, pasta_saida: str | Path,
+def consolidar(pastas_brutos: str | Path | list[str | Path], pasta_saida: str | Path,
                pasta_qualidade: str | Path, forcar: bool = False) -> None:
     _verificar_relatorio(Path(pasta_qualidade), forcar)
-    arquivos = listar_arquivos(pasta_brutos)
+    arquivos = listar_arquivos_por_ano(pastas_brutos)
 
     movimentos, saldos, orgaos, ugs, contas = [], [], [], [], []
-    for ano, caminho in arquivos.items():
-        print(f"Lendo {caminho.name} ...", end=" ", flush=True)
-        df = ler_ano(caminho, com_nomes=True)
+    for ano, caminhos in arquivos.items():
+        nome = " + ".join(c.name for c in caminhos)
+        print(f"Lendo {nome} ...", end=" ", flush=True)
+        df = ler_ano_arquivos(caminhos, com_nomes=True)
         total_bruto = df["mov"].sum()
 
         orgaos.append(df[["ano", "cod_orgao", "nome_orgao"]].drop_duplicates())
@@ -156,7 +164,7 @@ def consolidar(pasta_brutos: str | Path, pasta_saida: str | Path,
                         "cod_gnd": "int16", "cod_elemento": "int16"})
         # Conferência interna: retirar as linhas zeradas não muda o total
         if abs(df["mov"].sum() - total_bruto) > 1.0:
-            raise RuntimeError(f"{caminho.name}: o total mudou ao retirar linhas zeradas. Verifique o arquivo.")
+            raise RuntimeError(f"{nome}: o total mudou ao retirar linhas zeradas. Verifique o arquivo.")
         movimentos.append(df)
         print(f"{len(df):,} linhas com movimento".replace(",", "."))
 
@@ -201,7 +209,8 @@ def consolidar(pasta_brutos: str | Path, pasta_saida: str | Path,
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Consolida os arquivos brutos numa base única.")
-    parser.add_argument("--brutos", default="00_extracao/dados_brutos", help="Pasta com os arquivos anuais (.csv ou .zip)")
+    parser.add_argument("--brutos", nargs="+", default=PASTAS_BRUTOS,
+                        help="Pastas com os arquivos anuais (.csv ou .zip)")
     parser.add_argument("--saida", default="01_conferencia_e_consolidacao/base_consolidada", help="Pasta onde a base será gravada")
     parser.add_argument("--qualidade", default="01_conferencia_e_consolidacao", help="Pasta do relatório de qualidade")
     parser.add_argument("--forcar", action="store_true", help="Consolida mesmo com falhas no relatório")

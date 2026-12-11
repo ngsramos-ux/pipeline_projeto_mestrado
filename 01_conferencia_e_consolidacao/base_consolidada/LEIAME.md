@@ -1,7 +1,12 @@
 # Base consolidada (2016 a 2025)
 
-Gerada por `python -m src.consolidacao` a partir dos arquivos de `00_extracao/dados_brutos`,
-extraídos do Tesouro Gerencial com `00_extracao/sql/extracao_mestrado_v2.sql`. Valores em reais.
+Gerada por `python -m src.consolidacao` a partir dos arquivos extraídos do Tesouro Gerencial,
+com as 69 universidades federais da Portaria-TCU nº 105/2026 (D51). Valores em reais.
+
+| Pasta | Universidades | Consulta |
+| --- | --- | --- |
+| `00_extracao/dados_brutos` | 45 autarquias | `00_extracao/sql/extracao_mestrado_v2.sql` |
+| `00_extracao/dados_brutos_fundacoes` | 24 fundações | `00_extracao/sql/extracao_fundacoes.sql` |
 
 ## movimentos.parquet
 

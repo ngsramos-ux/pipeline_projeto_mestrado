@@ -1,8 +1,13 @@
 """
-Leitura dos arquivos brutos extraídos do Tesouro Gerencial (consulta extracao_mestrado_v2.sql).
+Leitura dos arquivos brutos extraídos do Tesouro Gerencial.
 
-Cada arquivo traz um ano: exportacao_AAAA.csv, ou o mesmo CSV compactado em exportacao_AAAA.zip.
-Quando os dois existem para o mesmo ano, o zip é usado, porque é ele que vai para o GitHub.
+Os dados brutos ficam em duas pastas, uma por extração:
+    00_extracao/dados_brutos             45 universidades autarquias (extracao_mestrado_v2.sql)
+    00_extracao/dados_brutos_fundacoes   24 universidades fundações (extracao_fundacoes.sql, D51)
+
+Em cada pasta, cada arquivo traz um ano: um CSV, ou o mesmo CSV compactado em zip. Quando os
+dois existem para o mesmo ano, o zip é usado, porque é ele que vai para o GitHub. O ano é lido
+do nome do arquivo. Um mesmo ano é a junção dos arquivos daquele ano nas duas pastas.
 """
 from __future__ import annotations
 
@@ -30,6 +35,9 @@ COLUNAS_NOMES = {
     "NO_CONTA_CONTABIL": "nome_conta",
 }
 COLUNAS_INTEIRAS = ["ano", "mes", "cod_orgao", "cod_ug", "cod_gnd", "cod_elemento"]
+
+# Pastas dos dados brutos, relativas à raiz do repositório
+PASTAS_BRUTOS = ["00_extracao/dados_brutos", "00_extracao/dados_brutos_fundacoes"]
 
 
 def listar_arquivos(pasta: str | Path) -> dict[int, Path]:
@@ -124,3 +132,24 @@ def ler_ano(caminho: str | Path, com_nomes: bool = False) -> pd.DataFrame:
     df["mov"] = _para_numero(df["mov"], separador)
     df["cod_conta"] = df["cod_conta"].astype(str).str.strip()
     return df
+
+
+def listar_arquivos_por_ano(pastas: str | Path | list[str | Path]) -> dict[int, list[Path]]:
+    """
+    Junta os arquivos de uma ou mais pastas: {ano: [caminhos]}.
+
+    Cada pasta tem no máximo um arquivo por ano (listar_arquivos). Um ano que falte numa das
+    pastas aparece só com os arquivos das demais, e a conferência acusa as universidades faltando.
+    """
+    if isinstance(pastas, (str, Path)):
+        pastas = [pastas]
+    por_ano: dict[int, list[Path]] = {}
+    for pasta in pastas:
+        for ano, caminho in listar_arquivos(pasta).items():
+            por_ano.setdefault(ano, []).append(caminho)
+    return dict(sorted(por_ano.items()))
+
+
+def ler_ano_arquivos(caminhos: list[str | Path], com_nomes: bool = False) -> pd.DataFrame:
+    """Lê os arquivos de um mesmo ano (um por pasta) e devolve uma tabela única."""
+    return pd.concat([ler_ano(c, com_nomes=com_nomes) for c in caminhos], ignore_index=True)
