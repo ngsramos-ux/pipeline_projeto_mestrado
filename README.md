@@ -83,7 +83,8 @@ pipeline_projeto_mestrado/
 │   └── dados_brutos_fundacoes/        24 fundações: exportacao_universidades_fundacoes_2016.zip ... _2025.zip
 ├── 01_conferencia_e_consolidacao/
 │   ├── relatorio_qualidade.xlsx
-│   └── base_consolidada/              movimentos, saldos mensais e nomes
+│   ├── base_consolidada/              movimentos, saldos mensais e nomes
+│   └── analise_descritiva/            resumos da base por universidade e ano, e gráficos
 ├── 02_indicadores/
 │   ├── dicionario_indicadores.xlsx    textos de cada indicador e verificação
 │   └── tabelas/                       tabelas dos desenhos e verificações (geradas pelo notebook)
@@ -196,6 +197,19 @@ Resultado (11/12/2026, 69 universidades): nenhuma FALHA. A base tem 6,07 milhõe
 - Na abertura de cada exercício, há trocas de saldo entre contas de uma mesma classe, como a passagem do resultado do exercício para resultados de exercícios anteriores (grupo 2.3.7). A soma das diferenças por universidade, ano e classe é zero.
 
 A base é completa: as regras de inclusão do universo são aplicadas só na montagem de cada desenho. Indicadores de fluxo usam os meses 1 a 12, e saldos usam os meses 0 a 13.
+
+**Análise descritiva** (`python -m src.descricao`, ou o notebook `analise_descritiva/analise_descritiva.ipynb`). A base tem cerca de 6 milhões de linhas e não abre inteira no Excel. O código lê a base completa e grava só resumos, que cabem no Excel, em `analise_descritiva/`:
+
+| Arquivo ou aba | Conteúdo |
+| --- | --- |
+| `descricao_base.xlsx`, aba Universidade_ano | Uma linha por universidade e ano: ativo, passivo e PL no fim do exercício, VPD, VPA e resultado do ano, número de UGs, de contas e de linhas, tipo (autarquia ou fundação) e grupo |
+| Aba Estatisticas_ano | Média, mediana, quartis, mínimo, máximo, desvio-padrão e coeficiente de variação de cada medida por ano, para todas, autarquias e fundações, sem os exercícios parciais e sem a UFNT |
+| Abas Composicao_VPD, Composicao_VPA e Composicao_balanco | Participação de cada grupo de contas na VPD, na VPA e no balanço de cada universidade e ano |
+| Aba Fora_do_comum | VPD, VPA ou ativo acima do dobro ou abaixo da metade da mediana dos outros anos da mesma universidade, para exame |
+| Aba Graficos | Oito gráficos nativos do Excel, cada um ao lado da tabela com os seus dados: porte, medianas da VPD e do ativo por ano, composição da VPD, da VPA e do balanço, ativo contra VPD e pontos fora do comum por ano |
+| `graficos/` | Porte das universidades pela VPD do último ano e evolução da VPD por ano, autarquias e fundações |
+
+Valores em R$ milhões, nominais. A aba LEIAME do Excel traz as definições.
 
 ### Etapa 2. Indicadores (`02_indicadores`)
 
@@ -320,6 +334,7 @@ Painel em Streamlit com o resultado final. Quando a Versão 3 for incorporada ao
 | `indicadores.py` | Cálculo dos 23 indicadores para qualquer período (`calcular_indicadores`) e por ano, com a variação, para o desenho D (`calcular_indicadores_anuais`) | Pronto |
 | `desenhos.py` | Tabelas dos desenhos A a D, com o motivo de cada registro que fica fora, seleção da rodada (44 ou 39 universidades, testes de sensibilidade) e padronização dentro do período | Pronto |
 | `verificacoes.py` | As 5 verificações simples do painel, por universidade e ano, com o valor envolvido | Pronto |
+| `descricao.py` | Análise descritiva da base consolidada, gravada em `01_conferencia_e_consolidacao/analise_descritiva` | Pronto |
 | `resumo.py` | Estatísticas dos indicadores por desenho e pares mais correlacionados, gravados em `resumo_indicadores.xlsx` | Pronto |
 | `modelos.py` | 5 modelos e consenso | A fazer |
 | `avaliacao.py` | Frentes de avaliação | A fazer |
@@ -332,13 +347,14 @@ Requisitos: Python 3.10 ou superior e as bibliotecas de `requirements.txt`.
 pip install -r requirements.txt
 ```
 
-Cada etapa tem um notebook na própria pasta, que chama as funções de `src` e guarda os resultados ali. Na etapa 1, é o `01_conferencia_e_consolidacao/01_conferencia_e_consolidacao.ipynb`; na etapa 2, o `02_indicadores/02_indicadores.ipynb`. No VS Code, é preciso escolher o ambiente virtual como kernel do notebook (o VS Code pede para instalar o `ipykernel` na primeira vez).
+Cada etapa tem um notebook na própria pasta, que chama as funções de `src` e guarda os resultados ali. Na etapa 1, é o `01_conferencia_e_consolidacao/01_conferencia_e_consolidacao.ipynb`, e a análise descritiva da base tem o seu, em `01_conferencia_e_consolidacao/analise_descritiva/`; na etapa 2, o `02_indicadores/02_indicadores.ipynb`. No VS Code, é preciso escolher o ambiente virtual como kernel do notebook (o VS Code pede para instalar o `ipykernel` na primeira vez).
 
 As mesmas etapas também podem ser rodadas pelo terminal, a partir da pasta raiz do repositório:
 
 ```
 python -m src.qualidade        # etapa 1: conferência dos arquivos das duas pastas de dados brutos
 python -m src.consolidacao     # etapa 1: base consolidada (só roda se a conferência não tiver FALHA)
+python -m src.descricao        # etapa 1: análise descritiva da base consolidada
 ```
 
 Os comandos das etapas seguintes serão acrescentados à medida que forem feitas.
